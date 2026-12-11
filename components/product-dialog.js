@@ -5,6 +5,7 @@ import { Barcode, X } from 'lucide-react'
 
 export default function ProductDialog({ product, duplicate, onClose, onSave }) {
   const [form, setForm] = useState(product)
+  const ranges = ['1-5', '5-10', '10-20', '20-30', '30-40', '40-50']
   const dialogRef = useRef(null)
   useEffect(() => { dialogRef.current?.showModal() }, [])
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }))
@@ -15,7 +16,7 @@ export default function ProductDialog({ product, duplicate, onClose, onSave }) {
       <div className="detected-code"><Barcode size={22} /><div><span>CÓDIGO {duplicate ? 'YA REGISTRADO' : 'DETECTADO'}</span><strong>{form.code}</strong><small>{form.format}</small></div></div>
       <label className="field">Nombre del producto <span>Opcional</span><input autoFocus maxLength={120} value={form.name || ''} onChange={(e) => update('name', e.target.value)} placeholder="Ej. Filtro de aceite" /></label>
       <label className="field">Prioridad<select value={form.priority} onChange={(e) => update('priority', e.target.value)}><option value="Alta">Alta</option><option value="Media">Media</option><option value="Baja">Baja</option></select></label>
-      <div className="quantity-grid"><label className="field">Cantidad aproximada<input type="number" min="0" step="1" value={form.approximate} onChange={(e) => update('approximate', e.target.value)} placeholder="0" /></label><label className="field">Cantidad necesaria<input type="number" min="0" step="1" value={form.needed} onChange={(e) => update('needed', e.target.value)} placeholder="0" /></label><label className="field">Cantidad actual exacta<input type="number" min="0" step="1" value={form.current} onChange={(e) => update('current', e.target.value)} placeholder="0" /></label></div>
+      <div className="quantity-grid"><label className="field">Cantidad aproximada<select value={form.approximate ?? ''} onChange={(e) => update('approximate', e.target.value)}><option value="">Seleccioná un rango</option>{form.approximate !== '' && form.approximate != null && !ranges.includes(String(form.approximate)) && <option value={form.approximate}>{form.approximate} (valor anterior)</option>}{ranges.map((range) => <option key={range} value={range}>{range}</option>)}</select></label><label className="field">Cantidad necesaria<input type="number" min="0" step="1" value={form.needed} onChange={(e) => update('needed', e.target.value)} placeholder="0" /></label><label className="field">Cantidad actual exacta<input type="number" min="0" step="1" value={form.current} onChange={(e) => update('current', e.target.value)} placeholder="0" /></label></div>
       <div className="dialog-footer"><button type="button" className="secondary-button" onClick={onClose}>Cancelar</button><button className="primary-button" type="submit">{duplicate ? 'Reemplazar producto' : 'Guardar producto'}</button></div>
     </form>
   </dialog>

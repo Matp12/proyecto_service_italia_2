@@ -67,7 +67,7 @@ export default function Scanner({ onDetected }) {
   }
 
   return <section className="scanner-panel" aria-labelledby="scanner-title">
-    <div className="panel-heading"><div><div className="eyebrow"><span className="live-dot" /> PUNTO DE PARTIDA</div><h2 id="scanner-title">Escanear producto</h2><p>Sumá productos a tu inventario en segundos.</p></div><div className="heading-icon"><ScanLine size={20} /></div></div>
+    <div className="panel-heading"><div><h2 id="scanner-title">Escanear producto</h2></div><div className="heading-icon"><ScanLine size={20} /></div></div>
     <div className={`scan-window ${cameraOpen ? 'is-live' : ''}`}>
       {cameraOpen ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Vista de la cámara" /><button className="camera-close" onClick={() => setCameraOpen(false)} aria-label="Cerrar cámara"><X size={19} /></button><div className="live-caption">Apuntá al código de barras</div></> : <><div className="scan-frame"><div className="barcode-art" aria-hidden="true" /></div><span className="scan-caption">LISTO PARA ESCANEAR</span></>}
     </div>
@@ -76,6 +76,5 @@ export default function Scanner({ onDetected }) {
     {cameraOpen && <p className="scanner-hint" role="status">Ubicá todo el código dentro de la imagen, con buena luz. Alejá el celular lentamente hasta que se vea nítido.</p>}
     <div className="manual-divider"><span>O INGRESÁ EL CÓDIGO</span></div>
     <form className="manual-form" onSubmit={submitManual}><label className="visually-hidden" htmlFor="manual-code">Código de barras</label><input id="manual-code" value={manual} onChange={(event) => setManual(event.target.value)} placeholder="Escribí el código de barras" maxLength={200} /><button aria-label="Agregar código" type="submit"><ArrowRight size={18} /></button></form>
-    <p className="scanner-hint">El código identifica al producto; podés agregar su nombre y cantidades después.</p>
   </section>
 }
