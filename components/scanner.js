@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { BrowserMultiFormatReader } from '@zxing/browser'
-import { BarcodeFormat } from '@zxing/library'
+import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 import { Camera, ImagePlus, ScanLine, X, ArrowRight } from 'lucide-react'
 
 const formatName = (result) => BarcodeFormat[result.getBarcodeFormat()]?.replaceAll('_', ' ') || 'Código de barras'
@@ -18,8 +18,9 @@ export default function Scanner({ onDetected }) {
     if (!cameraOpen) return
     let controls
     let cancelled = false
-    const reader = new BrowserMultiFormatReader()
-    reader.decodeFromConstraints({ video: { facingMode: 'environment' } }, videoRef.current, (result) => {
+    const hints = new Map([[DecodeHintType.TRY_HARDER, true]])
+    const reader = new BrowserMultiFormatReader(hints)
+    reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }, videoRef.current, (result) => {
       if (result && !cancelled) {
         cancelled = true
         controls?.stop()
@@ -27,7 +28,15 @@ export default function Scanner({ onDetected }) {
         setError('')
         onDetected(result.getText(), formatName(result))
       }
-    }).then((value) => { if (cancelled) value.stop(); else controls = value }).catch(() => {
+    }).then((value) => {
+      if (cancelled) { value.stop(); return }
+      controls = value
+      const track = videoRef.current?.srcObject?.getVideoTracks?.()[0]
+      const capabilities = track?.getCapabilities?.()
+      if (capabilities?.focusMode?.includes('continuous')) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
+      }
+    }).catch(() => {
       if (!cancelled) { setCameraOpen(false); setError('No pudimos acceder a la cámara. Revisá los permisos o subí una foto de la etiqueta.') }
     })
     return () => { cancelled = true; controls?.stop() }
@@ -64,6 +73,7 @@ export default function Scanner({ onDetected }) {
     </div>
     <div className="scanner-actions"><button className="primary-button" onClick={() => { setError(''); setCameraOpen(true) }} disabled={cameraOpen}><Camera size={18} /> Abrir cámara</button><button className="secondary-button" onClick={() => fileRef.current?.click()}><ImagePlus size={18} /> Subir foto</button><input ref={fileRef} type="file" accept="image/*" className="visually-hidden" onChange={readImage} aria-label="Seleccionar foto de etiqueta" /></div>
     {error && <p className="error-message" role="alert">{error}</p>}
+    {cameraOpen && <p className="scanner-hint" role="status">Ubicá todo el código dentro de la imagen, con buena luz. Alejá el celular lentamente hasta que se vea nítido.</p>}
     <div className="manual-divider"><span>O INGRESÁ EL CÓDIGO</span></div>
     <form className="manual-form" onSubmit={submitManual}><label className="visually-hidden" htmlFor="manual-code">Código de barras</label><input id="manual-code" value={manual} onChange={(event) => setManual(event.target.value)} placeholder="Escribí el código de barras" maxLength={200} /><button aria-label="Agregar código" type="submit"><ArrowRight size={18} /></button></form>
     <p className="scanner-hint">El código identifica al producto; podés agregar su nombre y cantidades después.</p>
