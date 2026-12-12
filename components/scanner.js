@@ -7,6 +7,23 @@ import { Camera, ImagePlus, ScanLine, X, ArrowRight } from 'lucide-react'
 
 const formatName = (result) => BarcodeFormat[result.getBarcodeFormat()]?.replaceAll('_', ' ') || 'Código de barras'
 
+let robustReaderPromise
+function loadRobustReader() {
+  if (!robustReaderPromise) {
+    robustReaderPromise = import('zxing-wasm/reader').then((reader) => {
+      reader.prepareZXingModule({ overrides: { locateFile: () => '/zxing_reader.wasm' } })
+      return reader
+    }).catch((error) => { robustReaderPromise = undefined; throw error })
+  }
+  return robustReaderPromise
+}
+
+async function readRobustBarcode(image) {
+  const { readBarcodes } = await loadRobustReader()
+  const results = await readBarcodes(image, { tryHarder: true, maxNumberOfSymbols: 1 })
+  return results.find((result) => result.isValid && result.text) || null
+}
+
 export default function Scanner({ onDetected }) {
   const [cameraOpen, setCameraOpen] = useState(false)
   const [error, setError] = useState('')
@@ -18,16 +35,40 @@ export default function Scanner({ onDetected }) {
     if (!cameraOpen) return
     let controls
     let cancelled = false
+    let timer
     const hints = new Map([[DecodeHintType.TRY_HARDER, true]])
     const reader = new BrowserMultiFormatReader(hints)
-    reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }, videoRef.current, (result) => {
-      if (result && !cancelled) {
-        cancelled = true
-        controls?.stop()
-        setCameraOpen(false)
-        setError('')
-        onDetected(result.getText(), formatName(result))
+    const finish = (text, format) => {
+      if (cancelled) return
+      cancelled = true
+      clearTimeout(timer)
+      controls?.stop()
+      setCameraOpen(false)
+      setError('')
+      onDetected(text, format)
+    }
+    const scanFrame = async () => {
+      if (cancelled) return
+      const video = videoRef.current
+      if (video?.videoWidth && video.videoHeight) {
+        const canvas = document.createElement('canvas')
+        canvas.width = video.videoWidth
+        canvas.height = video.videoHeight
+        const context = canvas.getContext('2d', { willReadFrequently: true })
+        if (context) {
+          context.drawImage(video, 0, 0)
+          try {
+            const result = await readRobustBarcode(context.getImageData(0, 0, canvas.width, canvas.height))
+            if (result) { finish(result.text, result.format); return }
+          } catch {
+            return
+          }
+        }
       }
+      if (!cancelled) timer = setTimeout(scanFrame, 800)
+    }
+    reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }, videoRef.current, (result) => {
+      if (result) finish(result.getText(), formatName(result))
     }).then((value) => {
       if (cancelled) { value.stop(); return }
       controls = value
@@ -36,10 +77,11 @@ export default function Scanner({ onDetected }) {
       if (capabilities?.focusMode?.includes('continuous')) {
         track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {})
       }
+      scanFrame()
     }).catch(() => {
       if (!cancelled) { setCameraOpen(false); setError('No pudimos acceder a la cámara. Revisá los permisos o subí una foto de la etiqueta.') }
     })
-    return () => { cancelled = true; controls?.stop() }
+    return () => { cancelled = true; clearTimeout(timer); controls?.stop() }
   }, [cameraOpen, onDetected])
 
   async function readImage(event) {
@@ -49,11 +91,18 @@ export default function Scanner({ onDetected }) {
     setError('')
     const url = URL.createObjectURL(file)
     try {
-      const reader = new BrowserMultiFormatReader()
+      const hints = new Map([[DecodeHintType.TRY_HARDER, true]])
+      const reader = new BrowserMultiFormatReader(hints)
       const result = await reader.decodeFromImageUrl(url)
       onDetected(result.getText(), formatName(result))
     } catch {
-      setError('No encontramos un código de barras en esta imagen. Probá con una foto más nítida y bien iluminada.')
+      try {
+        const result = await readRobustBarcode(file)
+        if (result) onDetected(result.text, result.format)
+        else setError('No encontramos un código de barras en esta imagen. Probá con una foto más nítida y bien iluminada.')
+      } catch {
+        setError('No pudimos procesar la imagen. Probá otra foto o ingresá el código manualmente.')
+      }
     } finally { URL.revokeObjectURL(url) }
   }
 
