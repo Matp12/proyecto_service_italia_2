@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PackagePlus, X } from 'lucide-react'
 
-export default function OrderDialog({ product, onClose, onSave }) {
+export default function OrderDialog({ product, onClose, onSave, error, busy }) {
   const suggestedQuantity = Math.max(1, Number(product.needed || 0) - Number(product.current || 0))
   const [quantity, setQuantity] = useState(String(suggestedQuantity))
   const dialogRef = useRef(null)
@@ -22,7 +22,8 @@ export default function OrderDialog({ product, onClose, onSave }) {
     <form onSubmit={submit}>
       <label className="field">Cantidad a pedir<input autoFocus type="number" min="1" max="9999" step="1" required value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
       <p className="order-quantity-hint">Sugerida según la diferencia entre cantidad necesaria y stock actual.</p>
-      <div className="dialog-footer"><button type="button" className="secondary-button" onClick={onClose}>Cancelar</button><button className="primary-button" type="submit">Enviar a pedidos</button></div>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <div className="dialog-footer"><button type="button" className="secondary-button" onClick={onClose}>Cancelar</button><button className="primary-button" type="submit" disabled={busy}>Enviar a pedidos</button></div>
     </form>
   </dialog>
 }
