@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Archive, Boxes, Check, CheckCircle2, Circle, PackageCheck, PackageOpen, Truck } from 'lucide-react'
+import { Archive, Boxes, Check, CheckCircle2, Circle, PackageCheck, PackageOpen, PackageX, Truck } from 'lucide-react'
 
 const views = [
   { id: 'pedido', label: 'Solicitados', icon: PackageOpen },
@@ -9,7 +9,7 @@ const views = [
   { id: 'listo', label: 'Listo para envío', icon: Truck },
 ]
 
-export default function DepotWorkspace({ orders, batches, selectedOrders, onSelectionChange, onAssemble, onMarkReady }) {
+export default function DepotWorkspace({ orders, batches, selectedOrders, onSelectionChange, onAssemble, onMarkReady, onRetire }) {
   const [view, setView] = useState('pedido')
   const pending = useMemo(() => orders.filter((order) => order.status === 'pedido'), [orders])
   const assembledBatches = useMemo(() => batches.filter((batch) => batch.status === 'armado'), [batches])
@@ -45,9 +45,10 @@ export default function DepotWorkspace({ orders, batches, selectedOrders, onSele
           <span className="status-pill status-pedido">Pendiente</span>
         </article>)}</div>}
       </>}
-      {view !== 'pedido' && (displayedBatches.length === 0 ? <EmptyState title={view === 'armado' ? 'Todavía no hay armados' : 'Todavía no hay pedidos listos'} text={view === 'armado' ? 'Agrupá pedidos pendientes para crear una tanda de armado.' : 'Los armados completados aparecerán aquí, listos para despacho.'} /> : <div className="batch-list">{displayedBatches.map((batch, index) => <article className="batch-card" key={batch.id}>
+      {view !== 'pedido' && (displayedBatches.length === 0 ? <EmptyState title={view === 'armado' ? 'Todavía no hay armados' : 'Todavía no hay pedidos listos'} text={view === 'armado' ? 'Agrupá pedidos pendientes para crear una tanda de armado.' : 'Los armados completados aparecerán aquí hasta que se retiren.'} /> : <div className="batch-list">{displayedBatches.map((batch, index) => <article className="batch-card" key={batch.id}>
         <div className="batch-heading"><div><span className="eyebrow">TANDA DE PREPARACIÓN</span><h3>Armado {String(index + 1).padStart(2, '0')}</h3><small>{new Date(batch.createdAt).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><span className={`status-pill ${batch.status === 'listo' ? 'status-listo' : 'status-armado'}`}>{batch.status === 'listo' ? <><CheckCircle2 size={14} />Listo para envío</> : <><Boxes size={14} />Armado</>}</span></div>
         <div className="batch-items">{batchOrders(batch).map((order) => <div className="batch-item" key={order.id}><ProductDetails order={order} /><div className="order-quantity"><span>CANTIDAD</span><strong>{order.quantity}</strong></div></div>)}</div>
+        {batch.status === 'listo' && <div className="batch-footer"><span>Cuando se retire la mercadería, marcá la tanda como retirada.</span><button className="primary-button" type="button" onClick={() => onRetire(batch.id)}><PackageX size={16} /> Marcar retirado</button></div>}
         {batch.status === 'armado' && <div className="batch-footer"><span>Verificá la tanda antes de marcarla lista.</span><button className="primary-button" type="button" onClick={() => onMarkReady(batch.id)}><PackageCheck size={16} /> Marcar listo para envío</button></div>}
       </article>)}</div>)}
     </div>
