@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Boxes, PackagePlus, Plus, Search, Trash2, X } from 'lucide-react'
 
 // Carga de productos desde depósito: sirve para un pedido nuevo o para sumar productos a una tanda armada.
-export default function DepotOrderDialog({ products, batchLabel, onClose, onSubmit, error, busy }) {
+export default function DepotOrderDialog({ products, orderedProductIds, batchLabel, onClose, onSubmit, error, busy }) {
   const dialogRef = useRef(null)
   const [search, setSearch] = useState('')
   const [lines, setLines] = useState([])
@@ -27,7 +27,9 @@ export default function DepotOrderDialog({ products, batchLabel, onClose, onSubm
       return [...current, line]
     })
   }
+  const isOrdered = (product) => orderedProductIds?.has(product.id)
   function addProduct(product) {
+    if (isOrdered(product)) { setLocalError(`${product.name || product.code} ya tiene un pedido activo: editá su cantidad en lugar de cargarlo de nuevo.`); setSearch(''); return }
     addLine({ key: `p-${product.id}`, productId: product.id, code: product.code, name: product.name, quantity: String(Math.max(1, Number(product.needed || 0) - Number(product.current || 0))) })
     setSearch('')
   }
@@ -56,7 +58,7 @@ export default function DepotOrderDialog({ products, batchLabel, onClose, onSubm
   return <dialog ref={dialogRef} className="dialog depot-order-dialog" onCancel={onClose} onClick={(event) => { if (event.target === dialogRef.current) onClose() }}>
     <div className="dialog-header"><div><div className="eyebrow">{batchLabel ? 'AGREGAR A UN ARMADO' : 'NUEVO PEDIDO EN DEPÓSITO'}</div><h2>{batchLabel ? `Agregar productos a ${batchLabel}` : 'Cargar productos'}</h2><p>Buscá productos del inventario o cargá uno que todavía no esté registrado.</p></div><button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar"><X size={20} /></button></div>
     <div className="line-search"><Search size={16} /><input autoFocus type="search" placeholder="Buscar producto o código..." value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (results[0]) addProduct(results[0]) } }} /></div>
-    {results.length > 0 && <ul className="line-results">{results.map((product) => <li key={product.id}><button type="button" onClick={() => addProduct(product)}><Plus size={15} /><span><strong>{product.name || 'Producto sin nombre'}</strong><small>{product.code}</small></span></button></li>)}</ul>}
+    {results.length > 0 && <ul className="line-results">{results.map((product) => <li key={product.id}><button type="button" disabled={isOrdered(product)} onClick={() => addProduct(product)}><Plus size={15} /><span><strong>{product.name || 'Producto sin nombre'}</strong><small>{product.code}{isOrdered(product) ? ' · ya tiene un pedido activo' : ''}</small></span></button></li>)}</ul>}
     {search.trim() && results.length === 0 && <p className="order-quantity-hint">No hay productos con ese texto. Podés cargarlo como producto nuevo.</p>}
     {manualOpen
       ? <form className="manual-line" onSubmit={addManual}><label className="field">Código<input value={manual.code} maxLength={100} onChange={(event) => setManual({ ...manual, code: event.target.value })} autoFocus /></label><label className="field">Nombre<input value={manual.name} maxLength={120} onChange={(event) => setManual({ ...manual, name: event.target.value })} /></label><div className="manual-line-actions"><button type="button" className="secondary-button" onClick={() => setManualOpen(false)}>Cancelar</button><button type="submit" className="primary-button">Agregar</button></div></form>

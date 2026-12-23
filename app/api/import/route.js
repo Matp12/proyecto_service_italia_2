@@ -40,7 +40,7 @@ export const POST = route(async (request) => {
       const status = ORDER_STATUSES.includes(raw.status) ? raw.status : 'pedido'
       const inserted = await client.query(
         `insert into orders (id, product_id, name, code, quantity, status, requested_at)
-         values ($1,$2,$3,$4,$5,$6,$7) on conflict (id) do nothing returning id`,
+         values ($1,$2,$3,$4,$5,$6,$7) on conflict do nothing returning id`,
         [id, productIds.get(raw.productId) ?? (isUuid(raw.productId) ? raw.productId : null), String(raw.name ?? '').slice(0, 120), String(raw.code).slice(0, 100), quantity, status, asDate(raw.requestedAt ?? raw.createdAt)],
       )
       if (inserted.rows[0]) { counts.orders += 1; orderIds.set(raw.id, id) }

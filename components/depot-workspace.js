@@ -11,7 +11,7 @@ const views = [
   { id: 'listo', label: 'Listo para envío', icon: Truck },
 ]
 
-export default function DepotWorkspace({ orders, batches, products, selectedOrders, onSelectionChange, onAssemble, onMarkReady, onRetire, actions }) {
+export default function DepotWorkspace({ orders, batches, products, orderedProductIds, selectedOrders, onSelectionChange, onAssemble, onMarkReady, onRetire, actions }) {
   const [view, setView] = useState('pedido')
   const [dialog, setDialog] = useState(null) // { type: 'new' } | { type: 'add', batch, label } | { type: 'qty', order }
   const [dialogError, setDialogError] = useState('')
@@ -93,7 +93,7 @@ export default function DepotWorkspace({ orders, batches, products, selectedOrde
       </article>)}</div>)}
     </div>
     {dialog?.type === 'qty' && <QuantityDialog key={dialog.order.id} order={dialog.order} onClose={closeDialog} onSave={submitQuantity} error={dialogError} busy={busy} />}
-    {(dialog?.type === 'new' || dialog?.type === 'add') && <DepotOrderDialog key={dialog.type === 'add' ? dialog.batch.id : 'new'} products={products} batchLabel={dialog.type === 'add' ? dialog.label : null} onClose={closeDialog} onSubmit={submitLines} error={dialogError} busy={busy} />}
+    {(dialog?.type === 'new' || dialog?.type === 'add') && <DepotOrderDialog key={dialog.type === 'add' ? dialog.batch.id : 'new'} products={products} orderedProductIds={orderedProductIds} batchLabel={dialog.type === 'add' ? dialog.label : null} onClose={closeDialog} onSubmit={submitLines} error={dialogError} busy={busy} />}
   </section>
 }
 
